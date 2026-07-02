@@ -36,7 +36,8 @@ resource "aws_security_group" "this" {
 
 # rds instance
 resource "aws_db_instance" "this" {
-  db_name = "todo-app-db"
+  identifier = "${var.project}-${var.environment}-rds"
+  db_name = "TodoAppDb"
   engine = "mysql"
   engine_version = "8.0"
 
