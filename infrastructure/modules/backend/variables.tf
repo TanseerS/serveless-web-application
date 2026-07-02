@@ -30,3 +30,8 @@ variable "db_name" {
     description = "DB name"
     type = string
 }
+
+variable "db_port" {
+    description = "DB port"
+    type = number
+}

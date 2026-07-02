@@ -16,7 +16,7 @@ data "aws_subnets" "default" {
 
 # resources --------------------------------------------------------------
 
-# rds
+# ---------------- db ----------------
 module "database" {
   source = "../../modules/database"
 
@@ -27,4 +27,16 @@ module "database" {
   username            = var.username
   password            = var.password
 
+}
+
+# ---------------- backend ----------------
+module "backend" {
+  source = "../../modules/backend"
+
+  project = var.project
+  environment = var.environment
+  db_endpoint = module.database.db_endpoint
+  password = var.password
+  db_name = module.database.db_name
+  db_port = module.database.db_port
 }

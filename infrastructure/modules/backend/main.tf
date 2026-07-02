@@ -52,7 +52,7 @@ resource "aws_lambda_function" "this" {
     variables = {
       ENVIRONMENT = var.environment
       PORT        = "3000"
-      DB_PORT     = "3306"
+      DB_PORT     = var.db_port
       DB_HOST     = var.db_endpoint
       DB_NAME     = var.db_name
       DB_USER     = var.username
@@ -88,19 +88,19 @@ resource "aws_api_gateway_resource" "api" {
 
 resource "aws_api_gateway_resource" "health" {
   rest_api_id = aws_api_gateway_rest_api.this.id
-  parent_id = aws_api_gateway_rest_api.api.id
+  parent_id = aws_api_gateway_resource.api.id
   path_part = "health"
 }
 
 resource "aws_api_gateway_resource" "tasks" {
   rest_api_id = aws_api_gateway_rest_api.this.id
-  parent_id = aws_api_gateway_rest_api.api.id
+  parent_id = aws_api_gateway_resource.api.id
   path_part = "tasks"
 }
 
 resource "aws_api_gateway_resource" "task_by_id" {
   rest_api_id = aws_api_gateway_rest_api.this.id
-  parent_id = aws_api_gateway_rest_api.tasks.id
+  parent_id = aws_api_gateway_resource.tasks.id
   path_part = "{id}"
 }
 
