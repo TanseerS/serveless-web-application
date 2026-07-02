@@ -67,3 +67,107 @@ resource "aws_lambda_function" "this" {
 }
 
 # api-gateway ------------------------------------------------------
+
+# rest api
+resource "aws_api_gateway_rest_api" "this" {
+  name = "${var.project}-${var.environment}-rest-api"
+  description = "Rest Api's for ${var.environment} environment"
+
+  endpoint_configuration {
+    types = [ "REGIONAL" ]
+  }
+  
+}
+
+# api routes
+resource "aws_api_gateway_resource" "api" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id = aws_api_gateway_rest_api.this.root_resource_id
+  path_part = "api"
+}
+
+resource "aws_api_gateway_resource" "health" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id = aws_api_gateway_rest_api.api.id
+  path_part = "health"
+}
+
+resource "aws_api_gateway_resource" "tasks" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id = aws_api_gateway_rest_api.api.id
+  path_part = "tasks"
+}
+
+resource "aws_api_gateway_resource" "task_by_id" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id = aws_api_gateway_rest_api.tasks.id
+  path_part = "{id}"
+}
+
+# api method and integration
+locals {
+  routes = {
+    health_get   = { resource_id = aws_api_gateway_resource.health.id,  http_method = "GET" }
+    tasks_get    = { resource_id = aws_api_gateway_resource.tasks.id,   http_method = "GET" }
+    tasks_post   = { resource_id = aws_api_gateway_resource.tasks.id,   http_method = "POST" }
+    task_put     = { resource_id = aws_api_gateway_resource.task_by_id.id, http_method = "PUT" }
+    task_delete  = { resource_id = aws_api_gateway_resource.task_by_id.id, http_method = "DELETE" }
+  }
+}
+
+resource "aws_api_gateway_method" "this" {
+  for_each = local.routes
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = each.value.resource_id
+  http_method = each.value.http_method
+  authorization = "NONE"
+}
+
+resource "aws_api_gateway_integration" "this" {
+  for_each = local.routes
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = each.value.resource_id
+  http_method = aws_api_gateway_method.this[each.key].http_method
+  integration_http_method = "POST"
+  type = "AWS_PROXY"
+  uri = aws_lambda_function.this.invoke_arn
+}
+
+# api deployment
+resource "aws_api_gateway_deployment" "this" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+
+  # force a redeploy whenever routing changes. Without this, edits to methods/integrations don't get deployed and you silently serve the old config
+  triggers = {
+    redeploy = sha1([
+      aws_api_gateway_resource.api.id,
+      aws_api_gateway_resource.health.id,
+      aws_api_gateway_resource.tasks.id,
+      aws_api_gateway_resource.task_by_id.id,
+      aws_api_gateway_method.this,
+      aws_api_gateway_integration.this
+    ])
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+
+  depends_on = [ aws_api_gateway_integration.this, aws_api_gateway_integration.this ]
+} 
+
+# stage
+resource "aws_api_gateway_stage" "this" {
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  deployment_id = aws_api_gateway_deployment.this.id
+  stage_name = var.environment
+}
+
+# update lambda permission to allow api-gateway to invoke itself
+resource "aws_lambda_permission" "apigw" {
+  statement_id = "AllowAPIGatewayInvoke"
+  action = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.this.function_name
+  principal = "apigateway.amazonaws.com"
+  source_arn = "${aws_api_gateway_rest_api.this.execution_arn}/*/*"
+}
