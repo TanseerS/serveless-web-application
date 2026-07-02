@@ -53,8 +53,8 @@ resource "aws_lambda_function" "this" {
       ENVIRONMENT = var.environment
       PORT        = "3000"
       DB_PORT     = "3306"
-      DB_HOST     = module.database.db_endpoint
-      DB_NAME     = module.database.db_name
+      DB_HOST     = var.db_endpoint
+      DB_NAME     = var.db_name
       DB_USER     = var.username
       DB_PASSWORD = var.password
     }
@@ -139,14 +139,14 @@ resource "aws_api_gateway_deployment" "this" {
 
   # force a redeploy whenever routing changes. Without this, edits to methods/integrations don't get deployed and you silently serve the old config
   triggers = {
-    redeploy = sha1([
+    redeploy = sha1(jsonencode([
       aws_api_gateway_resource.api.id,
       aws_api_gateway_resource.health.id,
       aws_api_gateway_resource.tasks.id,
       aws_api_gateway_resource.task_by_id.id,
       aws_api_gateway_method.this,
       aws_api_gateway_integration.this
-    ])
+    ]))
   }
 
   lifecycle {

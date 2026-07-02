@@ -20,3 +20,13 @@ variable "password" {
     type        = string
     sensitive   = true
 }
+
+variable "db_endpoint" {
+  description = "DB host"
+  type = string
+}
+
+variable "db_name" {
+    description = "DB name"
+    type = string
+}
