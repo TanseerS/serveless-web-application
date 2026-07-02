@@ -40,3 +40,5 @@ module "backend" {
   db_name = module.database.db_name
   db_port = module.database.db_port
 }
+
+# ---------------- frontend ----------------
