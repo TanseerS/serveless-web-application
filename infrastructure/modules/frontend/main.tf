@@ -1,6 +1,30 @@
+# Trust policy: allow the Amplify service to assume this role
+data "aws_iam_policy_document" "amplify_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["amplify.amazonaws.com"]
+    }
+  }
+}
+
+# iam role
+resource "aws_iam_role" "amplify" {
+  name               = "${var.project}-${var.environment}-amplify"
+  assume_role_policy = data.aws_iam_policy_document.amplify_assume.json
+}
+
+# Managed policy that grants Amplify what it needs to build and deploy
+resource "aws_iam_role_policy_attachment" "amplify" {
+  role       = aws_iam_role.amplify.name
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess-Amplify"
+}
+
 # amplify app
 resource "aws_amplify_app" "this" {
     name = "${var.project}-${var.environment}-amplify-app"
+    iam_service_role_arn = aws_iam_role.amplify.arn
 
     repository = var.repository
     access_token = var.github_access_token
