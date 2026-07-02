@@ -35,7 +35,7 @@ resource "aws_security_group" "this" {
 }
 
 # rds instance
-resource "aws_db_instance" "default" {
+resource "aws_db_instance" "this" {
   db_name = "todo-app-db"
   engine = "mysql"
   engine_version = "8.0"
