@@ -42,3 +42,14 @@ module "backend" {
 }
 
 # ---------------- frontend ----------------
+module "frontend" {
+  source = "../../modules/frontend"
+
+  project = var.project
+  environment = var.environment
+  repository = var.repository
+  github_access_token = var.github_access_token
+  api_uri = module.backend.api_invoke_url
+  branch_name = var.branch_name
+  
+}
