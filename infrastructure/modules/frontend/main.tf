@@ -19,7 +19,7 @@ data "aws_iam_policy_document" "amplify_assume" {
 
 # iam role
 resource "aws_iam_role" "amplify" {
-  name               = "${var.project}-${var.environment}-amplify"
+  name               = "${var.project}-${var.environment}-amplify-role"
   assume_role_policy = data.aws_iam_policy_document.amplify_assume.json
 }
 
