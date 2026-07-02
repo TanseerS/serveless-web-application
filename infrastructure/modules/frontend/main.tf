@@ -1,10 +1,18 @@
 # Trust policy: allow the Amplify service to assume this role
 data "aws_iam_policy_document" "amplify_assume" {
   statement {
-    actions = ["sts:AssumeRole"]
+    effect = "Allow"
+
+    actions = [
+      "sts:AssumeRole"
+    ]
+
     principals {
-      type        = "Service"
-      identifiers = ["amplify.amazonaws.com"]
+      type = "Service"
+
+      identifiers = [
+        "amplify.amazonaws.com"
+      ]
     }
   }
 }
@@ -58,6 +66,10 @@ resource "aws_amplify_app" "this" {
         target = "/index.html"
         status = "200"
     }
+
+    depends_on = [
+    aws_iam_role_policy_attachment.amplify
+    ]
 }
 
 # branch settings
