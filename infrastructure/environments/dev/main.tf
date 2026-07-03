@@ -39,6 +39,7 @@ module "backend" {
   password = var.password
   db_name = module.database.db_name
   db_port = module.database.db_port
+  username = var.username
 }
 
 # ---------------- frontend ----------------

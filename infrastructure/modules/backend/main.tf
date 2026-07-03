@@ -108,10 +108,13 @@ resource "aws_api_gateway_resource" "task_by_id" {
 locals {
   routes = {
     health_get   = { resource_id = aws_api_gateway_resource.health.id,  http_method = "GET" }
+    health_options = { resource_id = aws_api_gateway_resource.health.id, http_method = "OPTIONS" }
     tasks_get    = { resource_id = aws_api_gateway_resource.tasks.id,   http_method = "GET" }
     tasks_post   = { resource_id = aws_api_gateway_resource.tasks.id,   http_method = "POST" }
+    tasks_options   = { resource_id = aws_api_gateway_resource.tasks.id,   http_method = "OPTIONS" }
     task_put     = { resource_id = aws_api_gateway_resource.task_by_id.id, http_method = "PUT" }
     task_delete  = { resource_id = aws_api_gateway_resource.task_by_id.id, http_method = "DELETE" }
+    task_options    = { resource_id = aws_api_gateway_resource.task_by_id.id, http_method = "OPTIONS" }
   }
 }
 
@@ -145,7 +148,7 @@ resource "aws_api_gateway_deployment" "this" {
       aws_api_gateway_resource.tasks.id,
       aws_api_gateway_resource.task_by_id.id,
       aws_api_gateway_method.this,
-      aws_api_gateway_integration.this
+      aws_api_gateway_integration.this,
     ]))
   }
 

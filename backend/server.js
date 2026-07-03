@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const serverlessExpress = require('@vendia/serverless-express');
 const sequelize = require('./db');
 const tasksRouter = require('./routes/tasks');
 
@@ -18,27 +19,19 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-app.use('/api/tasks', tasksRouter);
-
-const port = process.env.PORT || 3000;
-
-async function start() {
-  // RDS may not accept connections immediately on first boot; retry instead of crashing
-  for (let attempt = 1; attempt <= 12; attempt++) {
-    try {
-      await sequelize.authenticate();
-      console.log('Database connection established');
-      break;
-    } catch (err) {
-      console.log(`DB connection attempt ${attempt} failed (${err.message}), retrying in 5s...`);
-      await new Promise((resolve) => setTimeout(resolve, 5000));
-    }
+// Create tables once per Lambda container; replaces the sequelize.sync()
+// that ran at startup before the Lambda conversion.
+let dbReady = null;
+app.use('/api/tasks', async (req, res, next) => {
+  try {
+    dbReady = dbReady || sequelize.sync();
+    await dbReady;
+    next();
+  } catch (err) {
+    dbReady = null; // don't cache a failed attempt
+    res.status(500).json({ error: err.message });
   }
-  await sequelize.sync();
-  app.listen(port, () => console.log(`API listening on port ${port}`));
-}
+}, tasksRouter);
 
-start().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+// Lambda entry point - wraps the Express app. No app.listen, no port.
+exports.handler = serverlessExpress({ app });
