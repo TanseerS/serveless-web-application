@@ -1,0 +1,8 @@
+region = "ap-south-1"
+username = "admin"
+password = "admin123"
+environment = "prod"
+project = "todo-app"
+repository = "https://github.com/your-github/your-application"
+github_access_token = "github_pat_........................"
+branch_name = "main"
